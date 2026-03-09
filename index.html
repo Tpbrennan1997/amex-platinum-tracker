@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Amex Platinum Benefits Tracker</title>
+<style>
+  :root { --bg: #1a1a2e; --card: #16213e; --accent: #0f3460; --gold: #c9a84c; --gold-light: #e6c97a; --text: #eee; --muted: #8892b0; --green: #64ffda; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 20px; }
+  .container { max-width: 720px; margin: 0 auto; }
+  h1 { text-align: center; color: var(--gold); font-size: 1.6rem; margin-bottom: 6px; }
+  .subtitle { text-align: center; color: var(--muted); font-size: 0.85rem; margin-bottom: 24px; }
+  .progress-bar { background: var(--accent); border-radius: 10px; height: 12px; margin-bottom: 24px; overflow: hidden; }
+  .progress-fill { background: linear-gradient(90deg, var(--gold), var(--gold-light)); height: 100%; border-radius: 10px; transition: width 0.4s ease; }
+  .progress-text { text-align: center; color: var(--muted); font-size: 0.8rem; margin-top: -18px; margin-bottom: 20px; position: relative; z-index: 1; }
+  .section { margin-bottom: 20px; }
+  .section-title { color: var(--gold); font-size: 1rem; font-weight: 600; padding: 10px 0 6px; border-bottom: 1px solid var(--accent); margin-bottom: 8px; }
+  .benefit { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; background: var(--card); border-radius: 8px; margin-bottom: 6px; cursor: pointer; transition: background 0.2s; }
+  .benefit:hover { background: var(--accent); }
+  .benefit.checked { opacity: 0.55; }
+  .benefit.checked .b-name { text-decoration: line-through; }
+  .cb { flex-shrink: 0; width: 22px; height: 22px; border: 2px solid var(--gold); border-radius: 4px; display: flex; align-items: center; justify-content: center; margin-top: 1px; transition: all 0.2s; }
+  .benefit.checked .cb { background: var(--gold); }
+  .cb svg { display: none; }
+  .benefit.checked .cb svg { display: block; }
+  .b-info { flex: 1; }
+  .b-name { font-size: 0.95rem; font-weight: 500; }
+  .b-detail { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
+  .b-timeline { display: inline-block; font-size: 0.7rem; color: var(--green); background: rgba(100,255,218,0.1); padding: 2px 8px; border-radius: 4px; margin-top: 4px; }
+  .reset { display: block; margin: 30px auto 10px; background: none; border: 1px solid #444; color: var(--muted); padding: 8px 20px; border-radius: 6px; cursor: pointer; font-size: 0.8rem; }
+  .reset:hover { border-color: #e74c3c; color: #e74c3c; }
+  .footer { text-align: center; color: #444; font-size: 0.7rem; margin-top: 20px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>💳 Amex Platinum Benefits Tracker</h1>
+  <p class="subtitle">Check off benefits as you use them</p>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  <p class="progress-text" id="progressText"></p>
+  <div id="benefits"></div>
+  <button class="reset" onclick="resetAll()">Reset All</button>
+  <p class="footer">Data saved locally in your browser</p>
+</div>
+
+<script>
+const benefits = [
+  { section: "Monthly Credits", items: [
+    { id: "digital", name: "Digital Entertainment Credit", detail: "$20/mo — Disney+, Hulu, ESPN+, The Disney Bundle, Peacock, Audible, SiriusXM, The New York Times", timeline: "Monthly · resets each billing period" },
+    { id: "dining", name: "Dining Credit", detail: "$20/mo — Grubhub, The Cheesecake Factory, Goldbelly, Wine.com, milk bar, and select Resy restaurants", timeline: "Monthly · resets each billing period" },
+    { id: "walmart", name: "Walmart+ Credit", detail: "$12.95/mo — covers Walmart+ membership", timeline: "Monthly · resets each billing period" },
+  ]},
+  { section: "Annual Credits", items: [
+    { id: "airline_fee", name: "Airline Fee Credit", detail: "$200/year — incidental fees (baggage, seat upgrades, etc.) on one selected airline", timeline: "Annual · resets Jan 1 — select airline first" },
+    { id: "hotel", name: "Hotel Credit", detail: "$200/year — prepaid Fine Hotels + Resorts or The Hotel Collection bookings via Amex Travel", timeline: "Annual · resets each cardmember year" },
+    { id: "airline_credit", name: "Uber Cash", detail: "$200/year ($15/mo + $20 in Dec) — Uber rides & Uber Eats", timeline: "Monthly · $15/mo, $35 in December" },
+    { id: "saks", name: "Saks Fifth Avenue Credit", detail: "$100/year ($50 Jan–Jun, $50 Jul–Dec) — Saks Fifth Avenue purchases", timeline: "Semi-annual · $50 per half-year" },
+    { id: "equinox", name: "Equinox Credit", detail: "Up to $300/year — applied as statement credits on Equinox memberships", timeline: "Annual · resets each cardmember year" },
+    { id: "clear", name: "CLEAR® Plus Credit", detail: "$189/year — covers CLEAR Plus membership", timeline: "Annual · resets each cardmember year" },
+    { id: "global_entry", name: "Global Entry / TSA PreCheck Credit", detail: "$100 every 4 years — Global Entry or TSA PreCheck application fee", timeline: "Every 4 years · upon renewal" },
+  ]},
+  { section: "Travel Benefits", items: [
+    { id: "lounge", name: "Centurion Lounge Access", detail: "Unlimited visits for you + 2 guests (or immediate family)", timeline: "Ongoing · no limit" },
+    { id: "priority_pass", name: "Priority Pass Select", detail: "1,300+ airport lounges worldwide — enroll via Amex benefits portal", timeline: "Ongoing · enroll once" },
+    { id: "fhr", name: "Fine Hotels + Resorts", detail: "Room upgrades, free breakfast, $100 hotel credit, noon check-in, 4pm checkout", timeline: "Per booking · year-round" },
+    { id: "ihc", name: "The Hotel Collection", detail: "$100 hotel credit on 2+ night stays at premium properties", timeline: "Per booking · year-round" },
+    { id: "car_rental", name: "Premium Car Rental Status", detail: "Complimentary status with Hertz, Avis, National — upgrades & perks", timeline: "Ongoing · enroll once" },
+    { id: "hilton", name: "Hilton Honors Gold Status", detail: "Automatic Gold status — room upgrades, late checkout, 5th night free on reward stays", timeline: "Ongoing · auto-enrolled" },
+    { id: "marriott", name: "Marriott Bonvoy Gold Status", detail: "Automatic Gold Elite status — room upgrades, late checkout, bonus points", timeline: "Ongoing · auto-enrolled" },
+  ]},
+  { section: "Insurance & Protections", items: [
+    { id: "travel_insurance", name: "Trip Cancellation/Interruption Insurance", detail: "Up to $10,000 per trip for covered reasons", timeline: "Per trip · automatic when booked with card" },
+    { id: "delay", name: "Trip Delay Insurance", detail: "Up to $500 for delays 6+ hours — meals, lodging, essentials", timeline: "Per trip · automatic" },
+    { id: "baggage", name: "Baggage Insurance", detail: "Up to $3,000 for carry-on, $2,000 for checked — lost/damaged/stolen", timeline: "Per trip · automatic" },
+    { id: "car_insurance", name: "Car Rental Loss & Damage Insurance", detail: "Secondary coverage for theft/damage on eligible rentals", timeline: "Per rental · decline CDW at counter" },
+    { id: "purchase_protection", name: "Purchase Protection", detail: "Up to $10,000 per claim for damage/theft within 90 days of purchase", timeline: "90 days from purchase" },
+    { id: "return_protection", name: "Return Protection", detail: "Up to $300 per item if merchant won't accept return within 90 days", timeline: "90 days from purchase" },
+    { id: "extended_warranty", name: "Extended Warranty", detail: "Adds up to 2 years on eligible manufacturer warranties (up to 5 years original)", timeline: "Ongoing · automatic on purchases" },
+  ]},
+  { section: "Points & Perks", items: [
+    { id: "5x_flights", name: "5x Points on Flights", detail: "5 MR points per dollar booked directly with airlines or via Amex Travel", timeline: "Ongoing" },
+    { id: "5x_hotels", name: "5x Points on Hotels", detail: "5 MR points per dollar on prepaid hotels via Amex Travel", timeline: "Ongoing" },
+    { id: "1x_all", name: "1x Points on Everything Else", detail: "1 MR point per dollar on all other purchases", timeline: "Ongoing" },
+  ]}
+];
+
+const STATE_KEY = "amex_plat_tracker";
+let state = JSON.parse(localStorage.getItem(STATE_KEY) || "{}");
+
+function save() { localStorage.setItem(STATE_KEY, JSON.stringify(state)); }
+
+function toggle(id) {
+  state[id] = !state[id];
+  save();
+  render();
+}
+
+function resetAll() {
+  if (confirm("Reset all checkboxes?")) { state = {}; save(); render(); }
+}
+
+function render() {
+  const el = document.getElementById("benefits");
+  const allIds = benefits.flatMap(s => s.items.map(i => i.id));
+  const checked = allIds.filter(id => state[id]);
+  const pct = Math.round((checked.length / allIds.length) * 100);
+  document.getElementById("progressFill").style.width = pct + "%";
+  document.getElementById("progressText").textContent = `${checked.length} / ${allIds.length} benefits used (${pct}%)`;
+
+  el.innerHTML = benefits.map(s => `
+    <div class="section">
+      <div class="section-title">${s.section}</div>
+      ${s.items.map(i => `
+        <div class="benefit ${state[i.id] ? 'checked' : ''}" onclick="toggle('${i.id}')">
+          <div class="cb"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7l3.5 3.5L12 4" stroke="#1a1a2e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div class="b-info">
+            <div class="b-name">${i.name}</div>
+            <div class="b-detail">${i.detail}</div>
+            <span class="b-timeline">${i.timeline}</span>
+          </div>
+        </div>
+      `).join("")}
+    </div>
+  `).join("");
+}
+
+render();
+</script>
+</body>
+</html>
